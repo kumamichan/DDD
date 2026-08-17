@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>メーカー・取引先 提案管理AI</title>
+<style>
+  :root{
+    --ink:#241C16; --paper:#F7F2E9; --card:#FFFFFF; --hairline:#E3D8C4;
+    --gold:#A9812E; --gold-soft:#D8C08A; --charcoal:#211A14; --charcoal-2:#2E241C;
+    --text-sub:#77695A; --warn:#8C3A2B; --warn-bg:#F7E9E3; --success:#3F6B4E;
+    --shadow: 0 10px 30px rgba(36,28,22,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);line-height:1.8;-webkit-font-smoothing:antialiased;}
+  h1,h2,.serif{font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;font-weight:600;}
+  .wrap{max-width:820px;margin:0 auto;padding:40px 24px 100px;}
+
+  header.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:18px 28px;background:linear-gradient(135deg, var(--charcoal), var(--charcoal-2));border-bottom:1px solid var(--gold);position:sticky;top:0;z-index:20;}
+  header.top .brand{color:#F4EAD4;font-size:14px;letter-spacing:0.14em;font-weight:600;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;cursor:default;}
+
+  p.lead{color:var(--text-sub);margin-top:0;font-size:14.5px;}
+  .kicker{display:block;font-size:11px;letter-spacing:0.2em;color:var(--gold);text-transform:uppercase;margin-bottom:10px;font-weight:600;}
+  h1{font-size:24px;margin:0 0 8px;color:var(--ink);letter-spacing:0.02em;}
+  h3.section-title{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:14.5px;color:var(--gold);letter-spacing:0.04em;margin:0 0 10px;}
+
+  .card{background:var(--card);border:1px solid var(--hairline);border-radius:3px;padding:28px;box-shadow:var(--shadow);margin-bottom:22px;}
+  label{display:block;font-size:12.5px;font-weight:600;margin:18px 0 7px;color:var(--ink);letter-spacing:0.02em;}
+  input[type=text], input[type=date], input[type=file], textarea, select{width:100%;padding:11px 13px;border:1px solid var(--hairline);border-radius:2px;font-size:14px;font-family:inherit;background:#FFFEFC;color:var(--ink);transition:border-color .15s;}
+  input[type=text]:focus, textarea:focus, select:focus{outline:none;border-color:var(--gold);}
+  textarea{min-height:90px;resize:vertical;}
+  .hint{font-size:12px;color:var(--text-sub);margin-top:6px;line-height:1.6;}
+  .required::after{content:" *";color:var(--warn);}
+
+  button.primary{background:var(--charcoal);color:#F4EAD4;border:1px solid var(--charcoal);border-radius:2px;padding:13px 28px;font-size:13px;font-weight:600;cursor:pointer;margin-top:22px;letter-spacing:0.12em;text-transform:uppercase;transition:.2s;}
+  button.primary:hover{background:#F4EAD4;color:var(--charcoal);border-color:var(--gold);}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--hairline);border-radius:2px;padding:10px 18px;font-size:12.5px;font-weight:600;cursor:pointer;letter-spacing:0.05em;transition:.2s;}
+  button.ghost:hover{border-color:var(--gold);color:var(--gold);}
+  .back-link{display:inline-flex;align-items:center;gap:6px;margin-bottom:20px;text-decoration:none;background:none;border:none;color:var(--text-sub);font-size:13px;cursor:pointer;padding:0;}
+  .back-link:hover{color:var(--gold);}
+
+  .chip-group{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px;}
+  .chip-opt{border:1px solid var(--hairline);background:#FFFEFC;color:var(--ink);border-radius:20px;padding:9px 17px;font-size:13px;cursor:pointer;transition:.15s;}
+  .chip-opt:hover{border-color:var(--gold);}
+  .chip-opt.active{background:var(--charcoal);border-color:var(--charcoal);color:var(--gold-soft);font-weight:600;}
+  .chip-opt.small{padding:6px 14px;font-size:12px;}
+
+  .disclaimer-box{background:#FBF7EE;border:1px solid var(--hairline);border-left:3px solid var(--gold);border-radius:2px;padding:14px 18px;font-size:12.5px;color:var(--text-sub);margin-bottom:22px;line-height:1.7;}
+
+  .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px;}
+  .stat-tile{background:var(--card);border:1px solid var(--hairline);border-radius:3px;padding:16px 10px;text-align:center;}
+  .stat-num{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:26px;color:var(--gold);font-weight:600;}
+  .stat-label{font-size:11px;color:var(--text-sub);letter-spacing:0.05em;margin-top:4px;}
+  @media(max-width:600px){.stat-row{grid-template-columns:repeat(2,1fr);}}
+
+  .filter-row{display:flex;flex-wrap:wrap;gap:24px;margin-bottom:20px;}
+  .filter-label{font-size:11px;color:var(--text-sub);letter-spacing:0.08em;margin-bottom:8px;text-transform:uppercase;}
+
+  .proposal-grid{display:flex;flex-direction:column;gap:14px;}
+  .proposal-card{display:flex;gap:16px;background:var(--card);border:1px solid var(--hairline);border-radius:3px;padding:16px;cursor:pointer;transition:.15s;}
+  .proposal-card:hover{border-color:var(--gold);box-shadow:var(--shadow);}
+  .card-thumb{width:84px;height:84px;object-fit:cover;border-radius:2px;flex-shrink:0;background:var(--paper);}
+  .card-thumb.placeholder{display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--hairline);border:1px dashed var(--hairline);}
+  .proposal-card-body{flex:1;min-width:0;}
+  .badge-row{display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap;}
+  .tag-cat{font-size:11px;color:var(--gold);border:1px solid var(--gold-soft);border-radius:20px;padding:3px 10px;letter-spacing:0.03em;}
+  .status-badge{font-size:11px;font-weight:600;border-radius:20px;padding:3px 10px;letter-spacing:0.03em;}
+  .status-pending{background:#F3ECD9;color:#8A6B22;}
+  .status-adopted{background:#E4EEE7;color:var(--success);}
+  .status-rejected{background:var(--warn-bg);color:var(--warn);}
+  .status-hold{background:#EDEAE5;color:var(--text-sub);}
+  .proposal-title{font-size:15.5px;margin:2px 0 4px;color:var(--ink);font-family:"Yu Mincho","Hiragino Mincho ProN",serif;}
+  .proposal-meta{font-size:12px;color:var(--text-sub);}
+  .next-action-tag{font-size:12px;color:var(--gold);margin-top:6px;}
+
+  .photo-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;}
+  .photo-thumb-wrap{position:relative;width:88px;height:88px;}
+  .photo-thumb-wrap img{width:100%;height:100%;object-fit:cover;border-radius:2px;border:1px solid var(--hairline);cursor:pointer;}
+  .photo-remove{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:var(--charcoal);color:#F4EAD4;border:none;font-size:12px;cursor:pointer;line-height:20px;padding:0;}
+  .photo-add-btn{width:88px;height:88px;border:1px dashed var(--hairline);border-radius:2px;display:flex;align-items:center;justify-content:center;color:var(--text-sub);font-size:24px;cursor:pointer;background:#FFFEFC;}
+
+  .mic-btn{background:#FFFEFC;border:1px solid var(--hairline);border-radius:20px;padding:8px 16px;font-size:12.5px;color:var(--ink);cursor:pointer;margin-top:8px;transition:.15s;display:inline-block;}
+  .mic-btn:hover{border-color:var(--gold);}
+  .mic-btn.recording{background:var(--warn);border-color:var(--warn);color:#fff;}
+  .mic-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+  .summary-box{background:#FBF7EE;border:1px solid var(--hairline);border-left:3px solid var(--gold);border-radius:2px;padding:16px 20px;margin-top:14px;font-size:13.5px;line-height:1.8;}
+
+  .gallery-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;}
+  .gallery-grid img{width:100px;height:100px;object-fit:cover;border-radius:2px;border:1px solid var(--hairline);cursor:zoom-in;}
+
+  .lightbox{position:fixed;inset:0;background:rgba(20,15,10,0.88);display:flex;align-items:center;justify-content:center;z-index:999;cursor:zoom-out;padding:20px;}
+  .lightbox img{max-width:100%;max-height:100%;border-radius:4px;}
+
+  .comment-list{margin-top:12px;}
+  .comment-item{border-bottom:1px solid var(--hairline);padding:12px 0;}
+  .comment-item:last-child{border-bottom:none;}
+  .comment-who{font-size:12.5px;font-weight:600;color:var(--ink);}
+  .comment-at{font-size:11px;color:var(--text-sub);margin-left:8px;}
+  .comment-text{font-size:13.5px;margin-top:4px;white-space:pre-wrap;}
+
+  .history-list{margin-top:10px;font-size:12.5px;color:var(--text-sub);}
+  .history-item{padding:6px 0;border-bottom:1px dashed var(--hairline);}
+  .history-item:last-child{border-bottom:none;}
+  .history-at{color:var(--gold);margin-right:8px;}
+
+  .badge-unread{background:var(--warn-bg);color:var(--warn);}
+  .badge-read{background:#EDEAE5;color:var(--text-sub);}
+  .read-count{font-size:11.5px;color:var(--text-sub);margin-top:6px;display:block;}
+  .read-summary{font-size:13px;color:var(--ink);margin-top:16px;font-weight:600;}
+  .read-list{margin-top:8px;}
+  .read-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--hairline);font-size:13px;flex-wrap:wrap;}
+  .read-item:last-child{border-bottom:none;}
+  .read-who{font-weight:600;}
+
+  footer.note{margin-top:40px;font-size:11.5px;color:var(--text-sub);border-top:1px solid var(--hairline);padding-top:18px;letter-spacing:0.01em;}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">メーカー・取引先 提案管理AI</div>
+</header>
+<div class="wrap" id="app"></div>
+
+<script>
+// ------------------------------------------------------------
+// このHTMLは単体ファイルのデモ版です。登録した提案・写真・コメントは
+// この端末（このブラウザタブ）のメモリ上にのみ保持され、他のスタッフの
+// 端末やページ再読み込み後には引き継がれません。実際の運用では、登録
+// 内容がサーバー・データベースを介して全スタッフの端末にリアルタイムで
+// 共有される仕組みが必要です。「AI要約」も、実際には写真をAIが直接
+// 読み取り（OCR）・要約する想定ですが、本デモでは入力文章からの簡易的な
+// 自動要約で代用しています。
+// ------------------------------------------------------------
+
+const CATEGORY_OPTIONS = ["新商品","キャンペーン","割引・卸条件","講習会・イベント","その他"];
+const STATUS_OPTIONS = ["検討中","採用","見送り","保留"];
+const NEXT_ACTION_OPTIONS = ["詳細資料を確認する","担当者に問い合わせる","サンプル・見本を取り寄せる","次回の会議で議題にする","スタッフへ周知のみ","特になし"];
+
+function clean(s){ return (s||"").trim(); }
+function escapeHtml(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function fmtDateTime(ts){
+  const d = new Date(ts);
+  const pad = n => String(n).padStart(2,"0");
+  return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function formatDateJP(iso){
+  if(!iso) return "";
+  const d = new Date(iso + "T00:00:00");
+  if(isNaN(d.getTime())) return "";
+  const weekday = ["日","月","火","水","木","金","土"];
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${weekday[d.getDay()]}）`;
+}
+function statusClass(s){
+  return s==="採用" ? "status-adopted" : s==="見送り" ? "status-rejected" : s==="保留" ? "status-hold" : "status-pending";
+}
+function autoSummarize(text){
+  const t = clean(text);
+  if(!t) return "";
+  const idx = t.search(/[。！？\n]/);
+  if(idx > 0 && idx < 60) return t.slice(0, idx+1);
+  if(t.length <= 60) return t;
+  return t.slice(0,58) + "…";
+}
+function placeholderImg(label,color){
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='100%' height='100%' fill='${color}'/><text x='50%' y='50%' font-size='24' fill='#fff' text-anchor='middle' dominant-baseline='middle' font-family='sans-serif'>${label}</text></svg>`;
+  return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
+}
+
+// ------------------------------------------------------------
+// 音声入力（対応ブラウザのみ。file://での動作は端末により制限あり）
+// ------------------------------------------------------------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function attachMic(btn, onResult){
+  if(!btn) return;
+  if(!SR){
+    btn.disabled = true;
+    btn.textContent = "🎙 音声入力（非対応ブラウザ）";
+    return;
+  }
+  let recognizing = false;
+  let rec;
+  btn.addEventListener("click", () => {
+    if(recognizing){ rec && rec.stop(); return; }
+    rec = new SR();
+    rec.lang = "ja-JP";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onstart = () => { recognizing = true; btn.classList.add("recording"); btn.textContent = "● 録音中…（タップで停止）"; };
+    rec.onend = () => { recognizing = false; btn.classList.remove("recording"); btn.textContent = "🎙 音声入力"; };
+    rec.onerror = () => { recognizing = false; btn.classList.remove("recording"); btn.textContent = "🎙 音声入力"; };
+    rec.onresult = (e) => { onResult(e.results[0][0].transcript); };
+    try{ rec.start(); }catch(e){ /* ignore */ }
+  });
+}
+function openLightbox(src){
+  const overlay = document.createElement("div");
+  overlay.className = "lightbox";
+  overlay.innerHTML = `<img src="${src}">`;
+  overlay.addEventListener("click", () => overlay.remove());
+  document.body.appendChild(overlay);
+}
+
+// ------------------------------------------------------------
+// 既読・必要度チェック
+// ------------------------------------------------------------
+function getUserRead(p, name){
+  return p.reads.find(r => r.who === name);
+}
+function markRead(p, name, judgment){
+  const existing = getUserRead(p, name);
+  if(existing){
+    if(existing.judgment !== judgment){
+      const old = existing.judgment;
+      existing.judgment = judgment;
+      existing.at = Date.now();
+      p.history.push({ at: Date.now(), text: `${name}さんが既読の判断を「${old}」→「${judgment}」に変更しました。` });
+    }
+  } else {
+    p.reads.push({ who: name, judgment, at: Date.now() });
+    p.history.push({ at: Date.now(), text: `${name}さんが既読にし、「${judgment}」と判断しました。` });
+  }
+}
+function readCounts(p){
+  return {
+    total: p.reads.length,
+    necessary: p.reads.filter(r => r.judgment === "必要").length,
+    unnecessary: p.reads.filter(r => r.judgment === "不要").length,
+  };
+}
+function vendorSummaryText(p){
+  const c = readCounts(p);
+  const lines = [];
+  lines.push(`【ご提案の確認状況】${p.title}`);
+  lines.push(`取引先・メーカー：${p.vendor || "未記入"}`);
+  lines.push(`現在のステータス：${p.status}`);
+  lines.push(`既読スタッフ：${c.total}名（必要 ${c.necessary}名／不要 ${c.unnecessary}名）`);
+  if(p.nextAction) lines.push(`ネクストアクション：${p.nextAction}`);
+  lines.push(`ご確認いただきありがとうございます。詳細は改めてご連絡いたします。`);
+  return lines.join("\n");
+}
+function paintMyReadArea(p){
+  const wrap = document.getElementById("myReadArea");
+  const currentName = () => clean(document.getElementById("readerName").value);
+  const mine = getUserRead(p, currentName());
+
+  wrap.innerHTML = mine ? `
+    <div class="hint" style="margin-top:0;">あなたの判断：<span class="status-badge ${mine.judgment==="必要"?"status-adopted":"status-rejected"}">${mine.judgment}</span>　${fmtDateTime(mine.at)}（既読済み）</div>
+    <div class="chip-group" style="margin-top:8px;">
+      <button type="button" class="chip-opt small ${mine.judgment==="必要"?"active":""}" id="markNecessary">必要に変更</button>
+      <button type="button" class="chip-opt small ${mine.judgment==="不要"?"active":""}" id="markUnnecessary">不要に変更</button>
+    </div>
+  ` : `
+    <div class="chip-group">
+      <button type="button" class="chip-opt" id="markNecessary">✓ 必要と判断して既読にする</button>
+      <button type="button" class="chip-opt" id="markUnnecessary">✓ 不要と判断して既読にする</button>
+    </div>
+  `;
+
+  document.getElementById("markNecessary").addEventListener("click", () => {
+    const name = currentName();
+    if(!name){ alert("お名前を入力してください。"); return; }
+    state.currentUserName = name;
+    markRead(p, name, "必要");
+    render();
+  });
+  document.getElementById("markUnnecessary").addEventListener("click", () => {
+    const name = currentName();
+    if(!name){ alert("お名前を入力してください。"); return; }
+    state.currentUserName = name;
+    markRead(p, name, "不要");
+    render();
+  });
+}
+
+// ------------------------------------------------------------
+// サンプルデータ
+// ------------------------------------------------------------
+const nowTs = Date.now();
+function sampleProposals(){
+  return [
+    {
+      id: "p_sample_1",
+      title: "業務用トリートメント『リペアバランス』新発売のご案内",
+      vendor: "△△ケミカル",
+      category: "新商品",
+      submitter: "田中",
+      createdAt: nowTs - 1000*60*60*26,
+      photos: [placeholderImg("新商品チラシ","#A9812E")],
+      description: "damage毛向けの新トリートメントです。従来品より持続力が高く、1剤あたりの単価はやや上がりますが店販での併売も見込めるとのことです。来月末までに発注すると初回導入割引が適用されます。",
+      summary: "damage毛向けの新トリートメント。持続力が高く店販併売も見込める。来月末までの発注で初回導入割引あり。",
+      status: "検討中",
+      nextAction: "詳細資料を確認する",
+      deadline: "",
+      comments: [
+        { who: "佐藤", text: "価格帯が気になるので、詳細資料が届いたら共有してください。", at: nowTs - 1000*60*60*20 },
+      ],
+      reads: [
+        { who: "佐藤", judgment: "必要", at: nowTs - 1000*60*60*19 },
+      ],
+      history: [
+        { at: nowTs - 1000*60*60*26, text: "田中さんが提案を登録しました。" },
+        { at: nowTs - 1000*60*60*24, text: "田中さんがネクストアクションを「詳細資料を確認する」に設定しました。" },
+        { at: nowTs - 1000*60*60*19, text: "佐藤さんが既読にし、「必要」と判断しました。" },
+      ],
+    },
+    {
+      id: "p_sample_2",
+      title: "秋冬キャンペーン：ヘッドスパ機材 特別価格のご案内",
+      vendor: "□□ビューティー機材",
+      category: "キャンペーン",
+      submitter: "鈴木",
+      createdAt: nowTs - 1000*60*60*70,
+      photos: [placeholderImg("キャンペーン案内","#3F6B4E")],
+      description: "既存モデルの後継機が、期間限定でリース料金20%オフになるキャンペーンです。今月中の申込で導入研修が無料になります。",
+      summary: "後継機のリース料金が期間限定20%オフ。今月中の申込で導入研修が無料。",
+      status: "採用",
+      nextAction: "次回の会議で議題にする",
+      deadline: "",
+      comments: [
+        { who: "鈴木", text: "研修無料は魅力的なので、次回の会議で提案します。", at: nowTs - 1000*60*60*60 },
+        { who: "店長", text: "了解です、採用の方向で進めましょう。", at: nowTs - 1000*60*60*50 },
+      ],
+      reads: [
+        { who: "鈴木", judgment: "必要", at: nowTs - 1000*60*60*61 },
+        { who: "店長", judgment: "必要", at: nowTs - 1000*60*60*50 },
+      ],
+      history: [
+        { at: nowTs - 1000*60*60*70, text: "鈴木さんが提案を登録しました。" },
+        { at: nowTs - 1000*60*60*61, text: "鈴木さんが既読にし、「必要」と判断しました。" },
+        { at: nowTs - 1000*60*60*55, text: "鈴木さんがステータスを「検討中」→「採用」に変更しました。" },
+        { at: nowTs - 1000*60*60*50, text: "鈴木さんがネクストアクションを「次回の会議で議題にする」に設定しました。" },
+        { at: nowTs - 1000*60*60*50, text: "店長さんが既読にし、「必要」と判断しました。" },
+      ],
+    },
+  ];
+}
+
+const state = {
+  screen: "list", // list | form | detail
+  currentUserName: "",
+  filterStatus: "all",
+  filterCategory: "all",
+  currentId: null,
+  proposals: sampleProposals(),
+  formPhotos: [],
+  formCategory: "",
+};
+
+const app = document.getElementById("app");
+
+function render(){
+  if(state.screen === "list") renderList();
+  else if(state.screen === "form") renderForm();
+  else if(state.screen === "detail") renderDetail();
+}
+
+// ------------------------------------------------------------
+// 一覧画面
+// ------------------------------------------------------------
+function proposalCardHtml(p){
+  const thumb = p.photos[0] ? `<img src="${p.photos[0]}" class="card-thumb">` : `<div class="card-thumb placeholder">📎</div>`;
+  const userName = clean(state.currentUserName);
+  const mine = userName ? getUserRead(p, userName) : null;
+  const readBadge = userName
+    ? (mine ? `<span class="status-badge badge-read">既読済み</span>` : `<span class="status-badge badge-unread">未読</span>`)
+    : "";
+  const c = readCounts(p);
+  return `
+    <div class="proposal-card" data-id="${p.id}">
+      ${thumb}
+      <div class="proposal-card-body">
+        <div class="badge-row">
+          <span class="tag-cat">${escapeHtml(p.category)}</span>
+          <span class="status-badge ${statusClass(p.status)}">${p.status}</span>
+          ${readBadge}
+        </div>
+        <h3 class="proposal-title">${escapeHtml(p.title)}</h3>
+        <div class="proposal-meta">${escapeHtml(p.vendor||"取引先未記入")}　／　${escapeHtml(p.submitter)}・${fmtDateTime(p.createdAt)}</div>
+        ${p.nextAction ? `<div class="next-action-tag">次のアクション：${escapeHtml(p.nextAction)}</div>` : ""}
+        <span class="read-count">既読 ${c.total}名（必要 ${c.necessary}・不要 ${c.unnecessary}）</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderList(){
+  const stats = {
+    total: state.proposals.length,
+    pending: state.proposals.filter(p=>p.status==="検討中").length,
+    adopted: state.proposals.filter(p=>p.status==="採用").length,
+    other: state.proposals.filter(p=>p.status==="見送り"||p.status==="保留").length,
+  };
+  const filtered = state.proposals.filter(p =>
+    (state.filterStatus==="all" || p.status===state.filterStatus) &&
+    (state.filterCategory==="all" || p.category===state.filterCategory)
+  );
+
+  app.innerHTML = `
+    <span class="kicker">メーカー・取引先 提案管理</span>
+    <h1>新商品・キャンペーン共有ダッシュボード</h1>
+    <p class="lead">メーカー・取引先からの新商品やキャンペーンの案内を、写真・文章・音声で登録するとスタッフ全員に共有されます。採用可否やネクストアクションもここで判断できます。</p>
+
+    <div class="disclaimer-box">※ 本プロトタイプは1台の端末内でのみデータを保持するデモ版です。実際の運用では、登録内容が全スタッフの端末へリアルタイムに共有される想定です（サーバー連携が必要）。</div>
+
+    <div class="stat-row">
+      <div class="stat-tile"><div class="stat-num">${stats.total}</div><div class="stat-label">合計</div></div>
+      <div class="stat-tile"><div class="stat-num">${stats.pending}</div><div class="stat-label">検討中</div></div>
+      <div class="stat-tile"><div class="stat-num">${stats.adopted}</div><div class="stat-label">採用</div></div>
+      <div class="stat-tile"><div class="stat-num">${stats.other}</div><div class="stat-label">見送り・保留</div></div>
+    </div>
+
+    <div class="card" style="padding:20px 24px;">
+      <label style="margin-top:0;">あなたのお名前（コメントや判断の記録に表示されます）</label>
+      <input type="text" id="f_userName" value="${escapeHtml(state.currentUserName)}" placeholder="例）田中">
+    </div>
+
+    <button class="primary" id="newBtn" style="margin-bottom:26px;">＋ 新規提案を登録する</button>
+
+    <div class="filter-row">
+      <div>
+        <div class="filter-label">ステータス</div>
+        <div class="chip-group" id="statusFilter">
+          ${["all", ...STATUS_OPTIONS].map(s=>`<button type="button" class="chip-opt small ${state.filterStatus===s?"active":""}" data-status="${s}">${s==="all"?"すべて":s}</button>`).join("")}
+        </div>
+      </div>
+      <div>
+        <div class="filter-label">カテゴリ</div>
+        <div class="chip-group" id="categoryFilter">
+          ${["all", ...CATEGORY_OPTIONS].map(c=>`<button type="button" class="chip-opt small ${state.filterCategory===c?"active":""}" data-cat="${c}">${c==="all"?"すべて":c}</button>`).join("")}
+        </div>
+      </div>
+    </div>
+
+    <div class="proposal-grid">
+      ${filtered.length ? filtered.map(p=>proposalCardHtml(p)).join("") : `<p class="hint">該当する提案がありません。</p>`}
+    </div>
+  `;
+
+  document.getElementById("f_userName").addEventListener("input", e => { state.currentUserName = e.target.value; });
+  document.getElementById("newBtn").addEventListener("click", () => {
+    state.formPhotos = [];
+    state.formCategory = "";
+    state.screen = "form";
+    render();
+  });
+  document.querySelectorAll("#statusFilter .chip-opt").forEach(b => b.addEventListener("click", () => { state.filterStatus = b.dataset.status; render(); }));
+  document.querySelectorAll("#categoryFilter .chip-opt").forEach(b => b.addEventListener("click", () => { state.filterCategory = b.dataset.cat; render(); }));
+  document.querySelectorAll(".proposal-card").forEach(el => el.addEventListener("click", () => {
+    state.currentId = el.dataset.id;
+    state.screen = "detail";
+    render();
+  }));
+}
+
+// ------------------------------------------------------------
+// 新規登録画面
+// ------------------------------------------------------------
+function paintCategoryChips(){
+  const wrap = document.getElementById("categoryChips");
+  wrap.innerHTML = CATEGORY_OPTIONS.map(c=>`<button type="button" class="chip-opt ${state.formCategory===c?"active":""}" data-cat="${c}">${c}</button>`).join("");
+  wrap.querySelectorAll(".chip-opt").forEach(b => b.addEventListener("click", () => { state.formCategory = b.dataset.cat; paintCategoryChips(); }));
+}
+function paintPhotoGrid(){
+  const wrap = document.getElementById("photoGrid");
+  wrap.innerHTML = state.formPhotos.map((src,i)=>`
+    <div class="photo-thumb-wrap">
+      <img src="${src}" data-idx="${i}">
+      <button type="button" class="photo-remove" data-idx="${i}">×</button>
+    </div>
+  `).join("") + `<div class="photo-add-btn" id="photoAddBtn">＋</div>`;
+  wrap.querySelectorAll(".photo-remove").forEach(b => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    state.formPhotos.splice(Number(b.dataset.idx), 1);
+    paintPhotoGrid();
+  }));
+  wrap.querySelectorAll(".photo-thumb-wrap img").forEach(img => img.addEventListener("click", () => openLightbox(img.src)));
+  document.getElementById("photoAddBtn").addEventListener("click", () => document.getElementById("photoInput").click());
+}
+
+function renderForm(){
+  app.innerHTML = `
+    <button class="back-link" id="backBtn">← 一覧に戻る</button>
+    <span class="kicker">新規登録</span>
+    <h1>提案を登録する</h1>
+    <p class="lead">メーカー・取引先から届いたチラシや口頭説明の内容を、写真・文章・音声で記録しましょう。</p>
+
+    <div class="card">
+      <label class="required">件名</label>
+      <input type="text" id="f_title" placeholder="例）新商品トリートメント『◯◯リペア』のご案内">
+
+      <label>取引先・メーカー名</label>
+      <input type="text" id="f_vendor" placeholder="例）△△ケミカル">
+
+      <label>提出者名</label>
+      <input type="text" id="f_submitter" value="${escapeHtml(state.currentUserName)}" placeholder="例）田中">
+
+      <label>カテゴリ</label>
+      <div class="chip-group" id="categoryChips"></div>
+
+      <label style="margin-top:22px;">写真をアップロード（チラシ・商品写真など）</label>
+      <div class="photo-grid" id="photoGrid"></div>
+      <input type="file" id="photoInput" accept="image/*" multiple style="display:none;">
+
+      <label style="margin-top:22px;">提案内容</label>
+      <textarea id="f_description" placeholder="チラシの内容や、担当者から聞いた説明をご記入ください"></textarea>
+      <button type="button" class="mic-btn" id="descMic">🎙 音声入力</button>
+      <div class="hint">音声入力はマイクの使用を許可したブラウザ（推奨：Chrome）でご利用いただけます。</div>
+
+      <label style="margin-top:22px;">検討期限（任意）</label>
+      <input type="date" id="f_deadline">
+
+      <button class="primary" id="submitBtn">この内容を登録する</button>
+    </div>
+  `;
+
+  paintCategoryChips();
+  paintPhotoGrid();
+
+  document.getElementById("backBtn").addEventListener("click", () => { state.screen = "list"; render(); });
+
+  document.getElementById("photoInput").addEventListener("change", (e) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.formPhotos.push(ev.target.result);
+        paintPhotoGrid();
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = "";
+  });
+
+  attachMic(document.getElementById("descMic"), (text) => {
+    const ta = document.getElementById("f_description");
+    ta.value = clean(ta.value + (ta.value ? "\n" : "") + text);
+  });
+
+  document.getElementById("submitBtn").addEventListener("click", () => {
+    const title = clean(document.getElementById("f_title").value);
+    if(!title){ alert("件名を入力してください。"); return; }
+    const vendor = clean(document.getElementById("f_vendor").value);
+    const submitter = clean(document.getElementById("f_submitter").value) || "スタッフ";
+    state.currentUserName = submitter;
+    const category = state.formCategory || "その他";
+    const description = clean(document.getElementById("f_description").value);
+    const deadline = document.getElementById("f_deadline").value;
+    const summary = autoSummarize(description);
+
+    const proposal = {
+      id: "p" + Date.now() + "_" + Math.floor(Math.random()*1000),
+      title, vendor, category, submitter,
+      createdAt: Date.now(),
+      photos: [...state.formPhotos],
+      description, summary,
+      status: "検討中",
+      nextAction: "",
+      deadline,
+      comments: [],
+      reads: [],
+      history: [{ at: Date.now(), text: `${submitter}さんが提案を登録しました。` }],
+    };
+    state.proposals.unshift(proposal);
+    state.formPhotos = [];
+    state.formCategory = "";
+    state.currentId = proposal.id;
+    state.screen = "detail";
+    render();
+  });
+}
+
+// ------------------------------------------------------------
+// 詳細画面
+// ------------------------------------------------------------
+function renderDetail(){
+  const p = state.proposals.find(x => x.id === state.currentId);
+  if(!p){ state.screen = "list"; render(); return; }
+  const userName = clean(state.currentUserName) || "スタッフ";
+
+  app.innerHTML = `
+    <button class="back-link" id="backBtn">← 一覧に戻る</button>
+    <div class="badge-row">
+      <span class="tag-cat">${escapeHtml(p.category)}</span>
+      <span class="status-badge ${statusClass(p.status)}">${p.status}</span>
+    </div>
+    <h1>${escapeHtml(p.title)}</h1>
+    <p class="lead">${escapeHtml(p.vendor || "取引先未記入")}　／　登録：${escapeHtml(p.submitter)}・${fmtDateTime(p.createdAt)}</p>
+
+    ${p.photos.length ? `
+    <div class="card">
+      <h3 class="section-title">アップロード画像</h3>
+      <div class="gallery-grid" id="galleryGrid">
+        ${p.photos.map(src => `<img src="${src}">`).join("")}
+      </div>
+    </div>` : ""}
+
+    <div class="card">
+      <h3 class="section-title">提案内容</h3>
+      <p style="white-space:pre-wrap;font-size:14px;">${escapeHtml(p.description || "（本文の記入はありません）")}</p>
+      ${p.summary ? `
+      <div class="summary-box">
+        <strong style="color:var(--gold);">AI要約（簡易版）：</strong>${escapeHtml(p.summary)}
+        <div class="hint" style="margin-top:8px;">※ 入力文章からの簡易自動要約です。実運用では、アップロード写真をAIが直接読み取り、要約・タグ付けまで自動化することを想定しています。</div>
+      </div>` : ""}
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">既読・必要度チェック</h3>
+      <p class="hint" style="margin-top:0;">内容を確認したら、必要か不要かを判断してタップしてください。既読の記録として残ります。</p>
+      <label style="margin-top:14px;">あなたのお名前</label>
+      <input type="text" id="readerName" value="${escapeHtml(state.currentUserName)}" placeholder="例）田中">
+      <div id="myReadArea" style="margin-top:14px;"></div>
+
+      <div class="read-summary">既読 ${readCounts(p).total}名　／　必要 ${readCounts(p).necessary}名　・　不要 ${readCounts(p).unnecessary}名</div>
+      <div class="read-list">
+        ${p.reads.length ? p.reads.map(r => `
+          <div class="read-item">
+            <span class="read-who">${escapeHtml(r.who)}</span>
+            <span class="status-badge ${r.judgment==="必要"?"status-adopted":"status-rejected"}">${r.judgment}</span>
+            <span class="comment-at">${fmtDateTime(r.at)}</span>
+          </div>
+        `).join("") : `<p class="hint">まだ既読の記録がありません。</p>`}
+      </div>
+
+      <div class="summary-box">
+        <strong style="color:var(--gold);">ディーラー・メーカー共有用サマリー</strong>
+        <div class="hint" style="margin-top:4px;margin-bottom:0;">下記をコピーして、メールやLINEなどでメーカー・取引先へ共有できます。</div>
+        <textarea id="vendorSummaryArea" readonly style="margin-top:10px;font-size:12.5px;min-height:110px;">${vendorSummaryText(p)}</textarea>
+        <button class="ghost" id="copySummaryBtn" style="margin-top:10px;">サマリーをコピー</button>
+        <span class="copied-msg" id="summaryCopiedMsg" style="display:none;color:var(--success);font-weight:600;margin-left:10px;font-size:12px;">コピーしました</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">採用可否の判断</h3>
+      <div class="chip-group" id="statusChips">
+        ${STATUS_OPTIONS.map(s => `<button type="button" class="chip-opt ${p.status===s?"active":""}" data-status="${s}">${s}</button>`).join("")}
+      </div>
+
+      <label style="margin-top:22px;">ネクストアクション</label>
+      <div class="chip-group" id="actionChips">
+        ${NEXT_ACTION_OPTIONS.map(a => `<button type="button" class="chip-opt ${p.nextAction===a?"active":""}" data-action="${a}">${a}</button>`).join("")}
+      </div>
+
+      <label>検討期限（任意）</label>
+      <input type="date" id="deadlineInput" value="${p.deadline || ""}">
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">コメント</h3>
+      <div class="comment-list" id="commentList">
+        ${p.comments.length ? p.comments.map(c => `
+          <div class="comment-item">
+            <span class="comment-who">${escapeHtml(c.who)}</span><span class="comment-at">${fmtDateTime(c.at)}</span>
+            <div class="comment-text">${escapeHtml(c.text)}</div>
+          </div>
+        `).join("") : `<p class="hint">まだコメントはありません。</p>`}
+      </div>
+      <label style="margin-top:18px;">コメントを追加</label>
+      <textarea id="commentInput" placeholder="例）価格帯を確認してから判断したいです"></textarea>
+      <button type="button" class="mic-btn" id="commentMic">🎙 音声入力</button>
+      <button class="primary" id="commentSubmit">コメントを送信</button>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">履歴</h3>
+      <div class="history-list">
+        ${[...p.history].reverse().map(h => `<div class="history-item"><span class="history-at">${fmtDateTime(h.at)}</span>${escapeHtml(h.text)}</div>`).join("")}
+      </div>
+    </div>
+  `;
+
+  document.getElementById("backBtn").addEventListener("click", () => { state.screen = "list"; render(); });
+  document.querySelectorAll("#galleryGrid img").forEach(img => img.addEventListener("click", () => openLightbox(img.src)));
+
+  document.getElementById("readerName").addEventListener("input", (e) => { state.currentUserName = e.target.value; });
+  paintMyReadArea(p);
+
+  document.getElementById("copySummaryBtn").addEventListener("click", async () => {
+    const text = vendorSummaryText(p);
+    try{ await navigator.clipboard.writeText(text); }
+    catch(e){
+      const ta = document.getElementById("vendorSummaryArea");
+      ta.select(); document.execCommand("copy");
+    }
+    const msg = document.getElementById("summaryCopiedMsg");
+    msg.style.display = "inline"; setTimeout(() => msg.style.display = "none", 1800);
+  });
+
+  document.querySelectorAll("#statusChips .chip-opt").forEach(b => b.addEventListener("click", () => {
+    const newStatus = b.dataset.status;
+    if(newStatus === p.status) return;
+    const old = p.status;
+    p.status = newStatus;
+    p.history.push({ at: Date.now(), text: `${userName}さんがステータスを「${old}」→「${newStatus}」に変更しました。` });
+    render();
+  }));
+
+  document.querySelectorAll("#actionChips .chip-opt").forEach(b => b.addEventListener("click", () => {
+    const act = b.dataset.action;
+    const newVal = p.nextAction === act ? "" : act;
+    p.nextAction = newVal;
+    p.history.push({ at: Date.now(), text: newVal ? `${userName}さんがネクストアクションを「${newVal}」に設定しました。` : `${userName}さんがネクストアクションを解除しました。` });
+    render();
+  }));
+
+  document.getElementById("deadlineInput").addEventListener("change", (e) => {
+    p.deadline = e.target.value;
+    p.history.push({ at: Date.now(), text: `${userName}さんが検討期限を${p.deadline ? formatDateJP(p.deadline) : "未設定"}に更新しました。` });
+    render();
+  });
+
+  attachMic(document.getElementById("commentMic"), (text) => {
+    const ta = document.getElementById("commentInput");
+    ta.value = clean(ta.value + (ta.value ? "\n" : "") + text);
+  });
+
+  document.getElementById("commentSubmit").addEventListener("click", () => {
+    const text = clean(document.getElementById("commentInput").value);
+    if(!text) return;
+    p.comments.push({ who: userName, text, at: Date.now() });
+    p.history.push({ at: Date.now(), text: `${userName}さんがコメントを追加しました。` });
+    render();
+  });
+}
+
+// ------------------------------------------------------------
+render();
+</script>
+</body>
+</html>
